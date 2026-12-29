@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tyre Size Compare</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#161a22; --panel2:#1c2129;
+    --ink:#e8ecf1; --muted:#8b95a5; --line:#2a3240;
+    --accent:#38b6ff; --good:#3ddc97; --warn:#ffb454; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:1.35rem;font-weight:650;margin:0 0 4px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:.85rem;margin:0 0 26px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px;letter-spacing:.3px}
+  .field{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .field h3{margin:0 0 10px;font-size:.95rem;font-weight:600}
+  .row{display:flex;gap:10px;align-items:center}
+  input[type=number]{flex:1;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);border-radius:8px;padding:10px 12px;font-size:1rem;outline:none}
+  input:focus{border-color:var(--accent)}
+  .unit{color:var(--muted);font-size:.8rem;white-space:nowrap}
+  .hint{color:var(--muted);font-size:.72rem;margin-top:8px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+  @media(max-width:640px){.cards{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card .k{font-size:.72rem;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+  .card .v{font-size:1.5rem;font-weight:600;margin-top:4px}
+  .card .d{font-size:.75rem;color:var(--muted);margin-top:2px}
+  .good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .section-title{font-size:.85rem;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;
+    margin:30px 0 10px;font-weight:600}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;overflow:hidden;font-size:.85rem}
+  th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:.75rem;
+    letter-spacing:.3px;padding:10px 14px;text-align:left}
+  td{padding:10px 14px;border-top:1px solid var(--line)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .pill.best{border-color:var(--good);color:var(--good)}
+  .err{color:var(--bad);font-size:.85rem;margin-top:14px;display:none}
+  .foot{color:var(--muted);font-size:.72rem;margin-top:30px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tyre Size Compare</h1>
+  <p class="sub">Enter your current size and a size you're considering. Format: width / aspect ratio / rim (e.g. 205/55 R16).</p>
+
+  <div class="grid">
+    <div class="field">
+      <h3>Current tyres</h3>
+      <div class="row">
+        <input type="number" id="curW" min="100" max="400" step="5" placeholder="Width (mm)" value="205">
+        <input type="number" id="curA" min="20" max="90" step="5" placeholder="Aspect (%)" value="55">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="number" id="curR" min="10" max="24" step="0.5" placeholder="Rim (inch)" value="16">
+        <span class="unit">R</span>
+      </div>
+      <div class="hint">width [mm] · aspect [%] · rim [inch]</div>
+    </div>
+    <div class="field">
+      <h3>Size you want</h3>
+      <div class="row">
+        <input type="number" id="tgtW" min="100" max="400" step="5" placeholder="Width (mm)" value="215">
+        <input type="number" id="tgtA" min="20" max="90" step="5" placeholder="Aspect (%)" value="55">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="number" id="tgtR" min="10" max="24" step="0.5" placeholder="Rim (inch)" value="16">
+        <span class="unit">R</span>
+      </div>
+      <div class="hint">width [mm] · aspect [%] · rim [inch]</div>
+    </div>
+  </div>
+  <p class="err" id="err"></p>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="section-title">Alternatives with a smaller diameter change</div>
+  <table id="sugg">
+    <thead><tr>
+      <th>Size</th><th class="num">Diameter</th><th class="num">Δ diameter</th>
+      <th class="num">Speedo error</th><th></th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="foot">
+    Diameter = rim + 2 × sidewall, where sidewall = width × aspect%. Circumference ≈ π × diameter, so a taller tyre
+    makes the speedometer under-read. Alternatives keep the same rim width and vary tyre width and aspect ratio to
+    find sizes closer to your current diameter. Check legal clearance and rim-width compatibility before switching.
+  </p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function parse(w,a,r){return {w:+w,a:+a,r:+r};}
+function dia(s){return s.r*25.4 + 2*(s.w*s.a/100);}          // mm
+function circ(s){return Math.PI*dia(s);}                     // mm
+function fmt(x,d=1){return x.toFixed(d);}
+function classify(p){return Math.abs(p)<=2?'good':Math.abs(p)<=5?'warn':'bad';}
+
+function render(){
+  const cur=parse($('curW').value,$('curA').value,$('curR').value);
+  const tgt=parse($('tgtW').value,$('tgtA').value,$('tgtR').value);
+  const err=$('err');
+  const ok=[cur,tgt].every(s=>s.w>=100&&s.a>=20&&s.r>=10&&s.w<=400&&s.a<=90);
+  if(!ok){err.style.display='block';err.textContent='Please enter valid sizes (width 100–400 mm, aspect 20–90%, rim 10–24″).';
+    $('cards').innerHTML='';$('sugg').querySelector('tbody').innerHTML='';return;}
+  err.style.display='none';
+
+  const d0=dia(cur), d1=dia(tgt);
+  const dPct=(d1/d0-1)*100;
+  const cPct=dPct; // circumference scales identically with diameter
+  const speedo=(d0/d1-1)*100; // speedo reads lower by this % when new tyre is taller
+  const c0=circ(cur), c1=circ(tgt);
+  const revDiff=((c1/c0-1)*100); // extra distance per revolution
+
+  $('cards').innerHTML=`
+    <div class="card"><div class="k">Diameter change</div><div class="v ${classify(dPct)}">${dPct>0?'+':''}${fmt(dPct)}%</div><div class="d">${fmt(d0,0)} mm → ${fmt(d1,0)} mm</div></div>
+    <div class="card"><div class="k">Circumference change</div><div class="v ${classify(cPct)}">${cPct>0?'+':''}${fmt(cPct)}%</div><div class="d">${fmt(c0/1000,2)} m → ${fmt(c1/1000,2)} m</div></div>
+    <div class="card"><div class="k">Speedo error</div><div class="v ${classify(speedo)}">${fmt(speedo)}%</div><div class="d">${Math.abs(speedo)>0.5?`reads ${fmt(Math.abs(speedo))}% ${speedo>0?'fast':'slow'} at 100 km/h`: 'within 0.5%'}</div></div>
+    <div class="card"><div class="k">Height difference</div><div class="v">${dPct>0?'+':''}${fmt((d1-d0)/10,1)} cm</div><div class="d">per side: ${fmt((d1-d0)/20,2)} cm</div></div>`;
+
+  // Alternatives: same rim, vary width & aspect, sorted by |Δdiameter|
+  const widths=[], aspects=[];
+  for(let w=155;w<=335;w+=10) widths.push(w);
+  for(let a=25;a<=75;a+=5) aspects.push(a);
+  const rows=[];
+  for(const w of widths){
+    if(Math.abs(w-cur.w)>40) continue;
+    for(const a of aspects){
+      const s={w,a,r:cur.r};
+      const p=(dia(s)/d0-1)*100;
+      if(Math.abs(p)<0.05||Math.abs(p)>Math.abs(dPct)) continue; // must be closer than target
+      rows.push({s,p,speedoErr:(d0/dia(s)-1)*100});
+    }
+  }
+  rows.sort((x,y)=>Math.abs(x.p)-Math.abs(y.p));
+  const top=rows.slice(0,8);
+  const body=top.map((row,i)=>{
+    const s=row.s;
+    return `<tr>
+      <td>${s.w}/${s.a} R${s.r}${i===0?' <span class="pill best">closest</span>':''}</td>
+      <td class="num">${fmt(dia(s),0)} mm</td>
+      <td class="num ${classify(row.p)}">${row.p>0?'+':''}${fmt(row.p)}%</td>
+      <td class="num">${fmt(row.speedoErr)}%</td>
+      <td><span class="pill">same rim</span></td></tr>`;
+  }).join('');
+  $('sugg').querySelector('tbody').innerHTML=body||'<tr><td colspan="5">No closer alternative found — your target is already the closest option tried.</td></tr>';
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',render));
+render();
+</script>
+</body>
+</html>
