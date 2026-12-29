@@ -11,9 +11,8 @@ diameter, optionally limited to a specific wheel size or width range.
 ![Tyre Size Compare](screenshot.jpg)
 
 *Comparing 205/55R16 with 215/55R16: +1.7% diameter (632 → 643 mm), the
-speedometer reads 1.7% slow. With the search filter set to R18 wheels and
-±10 mm width, 195/45R18 is flagged as the closest alternative at just
-+0.1% diameter change.*
+speedometer reads 1.7% slow, and 225/50R16 is flagged as the closest
+alternative at −0.1% — every suggestion is a tyre size that actually exists.*
 
 ## Usage
 
@@ -33,9 +32,11 @@ No installation, no build step, no dependencies — just open
      makes it under-read; at 100 km/h the odometer is off by that percentage).
    - **Height difference** — absolute clearance change in cm, per tyre and per
      side.
-4. The **alternatives table** searches tyre widths and aspect ratios, and
-   lists the eight sizes with a smaller diameter change than your target,
-   closest first.
+4. The **alternatives table** lists up to eight sizes with a smaller diameter
+   change than your target, closest first. Suggestions are limited to **real
+   car tyre sizes**: widths run 145–335 mm in steps of 10 (so 205 and 215
+   exist, but 200 and 210 do not). If you enter a width that doesn't exist,
+   the app warns you and points to the closest real sizes.
 5. The optional **search filter** lets you restrict suggestions to a specific
    **wheel size** (blank = your current rim) and/or a **width range** (±mm
    around your current width, blank = ±40 mm). Suggestions on a different

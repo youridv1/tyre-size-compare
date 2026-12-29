@@ -47,6 +47,7 @@
     background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
   .pill.best{border-color:var(--good);color:var(--good)}
   .err{color:var(--bad);font-size:.85rem;margin-top:14px;display:none}
+  .note{color:var(--warn);font-size:.85rem;margin-top:10px;display:none}
   .foot{color:var(--muted);font-size:.72rem;margin-top:30px;line-height:1.5}
 </style>
 </head>
@@ -82,6 +83,7 @@
     </div>
   </div>
   <p class="err" id="err"></p>
+  <p class="note" id="note"></p>
 
   <div class="cards" id="cards"></div>
 
@@ -107,9 +109,9 @@
   </table>
   <p class="foot">
     Diameter = rim + 2 × sidewall, where sidewall = width × aspect%. Circumference ≈ π × diameter, so a taller tyre
-    makes the speedometer under-read. Alternatives vary tyre width and aspect ratio — optionally on a different wheel
-    size and within a width range you set — to find sizes closer to your current diameter. Check legal clearance and
-    rim-width compatibility before switching.
+    makes the speedometer under-read. Alternatives only use real car tyre sizes (widths 145–335 mm in steps of 10)
+    and vary width and aspect ratio — optionally on a different wheel size and within a width range you set — to
+    find sizes closer to your current diameter. Check legal clearance and rim-width compatibility before switching.
   </p>
 </div>
 <script>
@@ -119,6 +121,14 @@ function dia(s){return s.r*25.4 + 2*(s.w*s.a/100);}          // mm
 function circ(s){return Math.PI*dia(s);}                     // mm
 function fmt(x,d=1){return x.toFixed(d);}
 function classify(p){return Math.abs(p)<=2?'good':Math.abs(p)<=5?'warn':'bad';}
+// Real car tyre widths: 145–335 mm in steps of 10, always ending in 5 (205, 215, ...). 200/210/225-step widths like 200 or 210 don't exist.
+const REALW=[]; for(let w=145;w<=335;w+=10) REALW.push(w);
+function isRealW(w){return REALW.includes(w);}
+function nearestRealW(w){ // closest real width(s); both when exactly between two
+  const lo=Math.max(145,Math.floor((w-145)/10)*10+145);
+  const hi=Math.min(335,lo+10);
+  return (w-lo===hi-w)?[lo,hi]:[(w-lo<=hi-w)?lo:hi];
+}
 
 function render(){
   const cur=parse($('curW').value,$('curA').value,$('curR').value);
@@ -128,6 +138,18 @@ function render(){
   if(!ok){err.style.display='block';err.textContent='Please enter valid sizes (width 100–400 mm, aspect 20–90%, rim 10–24″).';
     $('cards').innerHTML='';$('sugg').querySelector('tbody').innerHTML='';return;}
   err.style.display='none';
+
+  // warn about widths that don't exist as car tyre sizes
+  const notes=[];
+  for(const [name,s] of [['Current',cur],['Wanted',tgt]]){
+    if(!isRealW(s.w)){
+      const ns=nearestRealW(s.w).map(x=>`${x}`).join(' or ');
+      notes.push(`${name} width ${s.w} mm isn't a real car tyre size — closest: ${ns} mm.`);
+    }
+  }
+  const note=$('note');
+  note.style.display=notes.length?'block':'none';
+  note.textContent=notes.join(' ');
 
   const d0=dia(cur), d1=dia(tgt);
   const dPct=(d1/d0-1)*100;
@@ -146,7 +168,7 @@ function render(){
   const rimF=$('filtR').value!==''?+$('filtR').value:cur.r;
   const widthTol=$('filtD').value!==''?Math.max(0,+$('filtD').value):40;
   const widths=[], aspects=[];
-  for(let w=100;w<=400;w+=5) widths.push(w);
+  for(const w of REALW) widths.push(w);          // only real car tyre widths
   for(let a=25;a<=75;a+=5) aspects.push(a);
   const rows=[];
   for(const w of widths){
