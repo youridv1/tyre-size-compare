@@ -86,6 +86,18 @@
   <div class="cards" id="cards"></div>
 
   <div class="section-title">Alternatives with a smaller diameter change</div>
+  <div class="field" style="margin-bottom:12px">
+    <h3>Search filter <span style="font-weight:400;font-size:.78rem;color:var(--muted)">(optional)</span></h3>
+    <div class="row">
+      <input type="number" id="filtR" min="10" max="24" step="0.5" placeholder="Wheel size (inch)">
+      <span class="unit">R · blank = your current rim</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input type="number" id="filtD" min="0" max="150" step="5" placeholder="Width limit ± (mm)">
+      <span class="unit">blank = ±40 mm around current width</span>
+    </div>
+    <div class="hint">Use these to restrict suggestions to a specific wheel size or tyre width range.</div>
+  </div>
   <table id="sugg">
     <thead><tr>
       <th>Size</th><th class="num">Diameter</th><th class="num">Δ diameter</th>
@@ -95,8 +107,9 @@
   </table>
   <p class="foot">
     Diameter = rim + 2 × sidewall, where sidewall = width × aspect%. Circumference ≈ π × diameter, so a taller tyre
-    makes the speedometer under-read. Alternatives keep the same rim width and vary tyre width and aspect ratio to
-    find sizes closer to your current diameter. Check legal clearance and rim-width compatibility before switching.
+    makes the speedometer under-read. Alternatives vary tyre width and aspect ratio — optionally on a different wheel
+    size and within a width range you set — to find sizes closer to your current diameter. Check legal clearance and
+    rim-width compatibility before switching.
   </p>
 </div>
 <script>
@@ -129,15 +142,17 @@ function render(){
     <div class="card"><div class="k">Speedo error</div><div class="v ${classify(speedo)}">${fmt(speedo)}%</div><div class="d">${Math.abs(speedo)>0.5?`reads ${fmt(Math.abs(speedo))}% ${speedo>0?'fast':'slow'} at 100 km/h`: 'within 0.5%'}</div></div>
     <div class="card"><div class="k">Height difference</div><div class="v">${dPct>0?'+':''}${fmt((d1-d0)/10,1)} cm</div><div class="d">per side: ${fmt((d1-d0)/20,2)} cm</div></div>`;
 
-  // Alternatives: same rim, vary width & aspect, sorted by |Δdiameter|
+  // Alternatives: optional rim + width-range filter, sorted by |Δdiameter|
+  const rimF=$('filtR').value!==''?+$('filtR').value:cur.r;
+  const widthTol=$('filtD').value!==''?Math.max(0,+$('filtD').value):40;
   const widths=[], aspects=[];
-  for(let w=155;w<=335;w+=10) widths.push(w);
+  for(let w=100;w<=400;w+=5) widths.push(w);
   for(let a=25;a<=75;a+=5) aspects.push(a);
   const rows=[];
   for(const w of widths){
-    if(Math.abs(w-cur.w)>40) continue;
+    if(Math.abs(w-cur.w)>widthTol) continue;
     for(const a of aspects){
-      const s={w,a,r:cur.r};
+      const s={w,a,r:rimF};
       const p=(dia(s)/d0-1)*100;
       if(Math.abs(p)<0.05||Math.abs(p)>Math.abs(dPct)) continue; // must be closer than target
       rows.push({s,p,speedoErr:(d0/dia(s)-1)*100});
@@ -152,9 +167,9 @@ function render(){
       <td class="num">${fmt(dia(s),0)} mm</td>
       <td class="num ${classify(row.p)}">${row.p>0?'+':''}${fmt(row.p)}%</td>
       <td class="num">${fmt(row.speedoErr)}%</td>
-      <td><span class="pill">same rim</span></td></tr>`;
+      <td><span class="pill">${rimF===cur.r?'same rim':`R${rimF}`}</span></td></tr>`;
   }).join('');
-  $('sugg').querySelector('tbody').innerHTML=body||'<tr><td colspan="5">No closer alternative found — your target is already the closest option tried.</td></tr>';
+  $('sugg').querySelector('tbody').innerHTML=body||`<tr><td colspan="5">No suggestion matches your filter${widthTol!==40?` (±${widthTol} mm around ${cur.w} mm, R${rimF})`:''} — try widening the width limit or choosing another wheel size.</td></tr>`;
 }
 document.querySelectorAll('input').forEach(el=>el.addEventListener('input',render));
 render();
